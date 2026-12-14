@@ -116,7 +116,7 @@ inline u32 fls(u64 v)
 
     return LAST_BIT - __builtin_clzl(v);
 #else
-    for(u32 i = LAST_BIT; i >= 0; i--)
+    for(s32 i = LAST_BIT; i >= 0; i--)
     {
         if(is_set(v,i))
         {

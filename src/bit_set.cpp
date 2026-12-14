@@ -132,7 +132,7 @@ Option<u32> bit_set_last(const BitSet& bit_set)
         return option::none;
     }
 
-    for(s32 i = static_cast<s32>(count(bit_set.set)) - 1; i >= 0; i--)
+    for(s32 i = count_s32(bit_set.set) - 1; i >= 0; i--)
     {
         const auto bit = fls(bit_set.set[i]);
         if(bit != FLS_EMPTY)

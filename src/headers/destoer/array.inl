@@ -35,6 +35,13 @@ inline u32 count(const Array<T>& arr)
 }
 
 template<typename T>
+inline s32 count_s32(const Array<T>& arr)
+{
+    return static_cast<s32>(count(arr));
+}
+
+
+template<typename T>
 inline T pop(Array<T> &arr)
 {
     const T v = arr.data[count(arr) - 1];
