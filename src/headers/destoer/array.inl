@@ -145,7 +145,7 @@ inline void reserve(Array<T> &arr, u32 size)
 template<typename T, typename Y>
 inline void write_mem(Array<Y> &arr, u32 idx, T v)
 {
-    u8* addr = static_cast<u8*>(arr.data + idx);
+    u8* addr = reinterpret_cast<u8*>(arr.data) + idx;
     memcpy(addr,&v,sizeof(v));
 }
 
