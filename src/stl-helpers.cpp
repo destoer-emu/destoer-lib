@@ -18,7 +18,7 @@ dtr_res read_bin(const std::string& filename, std::vector<u8>& buf)
 
     buf.resize(size);
 
-    fp.read((char*)buf.data(),size);
+    fp.read(reinterpret_cast<char*>(buf.data()),static_cast<std::streamsize>(size));
 
     return dtr_res::ok;
 }
@@ -33,7 +33,7 @@ dtr_res write_bin(const std::string &filename, std::vector<uint8_t> &buf)
     }
 
 
-    fp.write((char*)buf.data(),buf.size());
+    fp.write(reinterpret_cast<char*>(buf.data()),static_cast<std::streamsize>(buf.size()));
 
     return dtr_res::ok;
 }
@@ -45,7 +45,7 @@ std::pair<std::vector<std::string>,b32> read_dir_tree(const std::string &file_pa
 
     if(!std::filesystem::is_directory(file_path))
     {
-        return std::pair<std::vector<std::string>,b32>(tree,true);
+        return {tree,true};
     }
 
 
@@ -71,7 +71,7 @@ std::pair<std::vector<std::string>,b32> read_dir_tree(const std::string &file_pa
         }
     }
 
-    return std::pair<std::vector<std::string>,b32>(tree,false);
+    return std::pair{tree,false};
 }
 
 std::string name_from_path(const std::string& name)

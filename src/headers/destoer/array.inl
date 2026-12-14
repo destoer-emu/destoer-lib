@@ -95,7 +95,7 @@ template<typename T>
 inline void reserve_mem(Array<T> &arr, u32 size)
 {
     arr.capacity = size;
-    arr.data = (T*)realloc(arr.data,size);       
+    arr.data = reinterpret_cast<T*>(realloc(arr.data,size));       
 }
 
 template<typename T>
@@ -145,7 +145,7 @@ inline void reserve(Array<T> &arr, u32 size)
 template<typename T, typename Y>
 inline void write_mem(Array<Y> &arr, u32 idx, T v)
 {
-    u8* addr = (u8*)arr.data + idx;
+    u8* addr = static_cast<u8*>(arr.data + idx);
     memcpy(addr,&v,sizeof(v));
 }
 
@@ -154,7 +154,7 @@ inline T read_mem(const Array<Y> &arr, u32 idx)
 {
     T v;
 
-    const u8* addr = (u8*)arr.data + idx;
+    const u8* addr = reinterpret_cast<u8*>(arr.data) + idx;
     memcpy(&v,addr,sizeof(v));
 
     return v;
@@ -166,7 +166,7 @@ inline u32 push_mem(Array<T>& arr, const void* data, u32 size)
 {
     reserve(arr,size);
 
-    u8* addr = (u8*)arr.data + arr.size;
+    u8* addr = reinterpret_cast<u8*>(arr.data) + arr.size;
     memcpy(addr,data,size);
 
     const u32 offset = arr.size;
@@ -218,12 +218,12 @@ inline void reserve_arena(ArenaAllocator& allocator,Array<T>& arr, u32 size)
 
     // acquire more memory from the arena
     Arena& arena = cur_arena(allocator);
-    u8* arena_ptr = (u8*)arena.buf;
+    u8* arena_ptr = static_cast<u8*>(arena.buf);
 
     const u32 reserve = arena.size - arena.len;
 
     // we have enough memory left on the end of the arena to just give it more memory
-    if((T*)&arena_ptr[arena.len] == &arr[arr.capacity] && size <= reserve)
+    if(reinterpret_cast<T*>(&arena_ptr[arena.len]) == &arr[arr.capacity] && size <= reserve)
     {
         reserve_end(arena,size);
         arr.capacity += size;
@@ -234,7 +234,7 @@ inline void reserve_arena(ArenaAllocator& allocator,Array<T>& arr, u32 size)
     {
         // allocate a new buffer large enough
         const u32 new_capacity = (arr.capacity + size) * 2;
-        T* new_buf = (T*)allocate(allocator,new_capacity);
+        T* new_buf = reinterpret_cast<T*>(allocate(allocator,new_capacity));
 
         // copy over the old data
         memcpy(new_buf,arr.data,arr.capacity);

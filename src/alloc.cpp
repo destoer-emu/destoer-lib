@@ -39,9 +39,9 @@ void *allocate(Arena &arena,u32 size)
     }
 
     // do the allocation
-    u8* ptr = (u8*)(arena.buf); 
+    auto ptr = static_cast<u8*>(arena.buf); 
 
-    void* alloc_ptr =  (void*)(&ptr[arena.len]);
+    auto alloc_ptr =  reinterpret_cast<void*>(&ptr[arena.len]);
     arena.len += size;
 
     return alloc_ptr;
@@ -55,7 +55,7 @@ void reserve_end(Arena& arena,u32 size)
 
 bool add_arena(ArenaAllocator& allocator, u32 size)
 {
-    if(allocator.size == ARENA_ALLOC_SIZE)
+    if(allocator.size == allocator.arena.size())
     {
         return true;
     }
@@ -94,7 +94,7 @@ void* allocate(ArenaAllocator& allocator, u32 size)
 
         if(add_arena(allocator,arena_size))
         {
-            unimplemented("Arena OOM %d : %d : %d\n",cur_arena,ARENA_ALLOC_SIZE,size);
+            unimplemented("Arena OOM %d : %d : %d\n",cur_arena,allocator.arena.size(),size);
         }
     }
 

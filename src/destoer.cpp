@@ -19,10 +19,11 @@ void print_line(const String& filename,u32 line)
         return;
     }
 
-    char buf[512] = {0};
+    // NOLINTNEXTLINE(cppcoreguidelines-avoid-magic-numbers)
+    std::array<char,512> buf = {};
     for(u32 i = 0; i < line; i++)
     {   
-        if(!fgets(buf,sizeof(buf) - 2,fp))
+        if(!fgets(buf.data(),static_cast<s32>(buf.size() - 2),fp))
         {
             break;
         }
@@ -30,7 +31,7 @@ void print_line(const String& filename,u32 line)
 
     fclose(fp);
 
-    printf("%s\n",buf);    
+    printf("%s\n",buf.data());    
 }
 
 
@@ -43,7 +44,7 @@ void print_line(const String& filename,u32 line)
 #include "bit_set.cpp"
 
 // read entire file into string buf
-Pair<StringBuffer,b32> read_str_buf(const String &filename)
+std::pair<StringBuffer,b32> read_str_buf(const String &filename)
 {
     FILE* fp = fopen(filename.buf,"rb");
 
@@ -52,7 +53,7 @@ Pair<StringBuffer,b32> read_str_buf(const String &filename)
     // file is invalid dont bother
     if(!fp)
     {
-        return Pair{buf,true};
+        return {buf,true};
     }
 
     // get the file len
@@ -60,16 +61,15 @@ Pair<StringBuffer,b32> read_str_buf(const String &filename)
     const u32 len = ftell(fp); 
     fseek(fp, 0, SEEK_SET); 
 
-    // allocate an appriopately sized buffer
+    // allocate an appropriately sized buffer
     // and read the whole file out
     resize(buf,len + 1);
-    size_t rc = fread(buf.data,len,1,fp);
-    UNUSED(rc);
+    (void)fread(buf.data,len,1,fp);
 
     buf[len] = '\0';
 
     fclose(fp);
-    return Pair{buf,false};
+    return {buf,false};
 }
 
 }

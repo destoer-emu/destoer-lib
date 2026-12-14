@@ -141,10 +141,10 @@ inline void remove(HashTable<Key,T> &table, const Key& key)
 
 
 // for constant internal chained hashtables, see gen_table.cpp
-template<typename T>
-inline s32 lookup_internal_hashtable(const HashNode<String,T> table[],u32 size,const String& name)
+template<typename T, const size_t SIZE>
+inline Option<u32> lookup_internal_hashtable(const std::array<HashNode<String,T>,SIZE>& table,const String& name)
 {
-    u32 slot = hash_slot(size,name);
+    u32 slot = hash_slot(SIZE,name);
 
     while(table[slot].key.size)
     {
@@ -154,8 +154,8 @@ inline s32 lookup_internal_hashtable(const HashNode<String,T> table[],u32 size,c
         }
 
 
-        slot = (slot + 1) & (size - 1);
+        slot = (slot + 1) & (table.size() - 1);
     }
 
-    return -1;    
+    return option::none;    
 }

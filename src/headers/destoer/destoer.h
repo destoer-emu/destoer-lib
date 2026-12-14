@@ -4,6 +4,8 @@
 #include <chrono>
 #include <string>
 #include <vector>
+#include <array>
+#include <span>
 #include <fstream>
 #include <iterator>
 #include <stdint.h>
@@ -55,26 +57,6 @@ inline void operator|= (dtr_res &v1, dtr_res v2)
     }
 }
 
-#define UNUSED(X) ((void)X)
-
-template<typename T1, typename T2>
-struct Pair
-{
-    Pair(T1 a1, T2 a2) : v1(a1), v2(a2)
-    {}
-
-    T1 v1;
-    T2 v2;
-};
-
-template<typename T1, typename T2>
-void tie(const Pair<T1,T2> &pair,T1 &v1, T2 &v2)
-{
-    v1 = pair.v1;
-    v2 = pair.v2;
-}
-
-
 // array
 template<typename T>
 struct Array
@@ -89,22 +71,22 @@ struct Array
         return this->data[i];
     }
 
-    T* begin() 
+    [[nodiscard]] T* begin() 
     {
         return data;
     }
 
-    T* end()
+    [[nodiscard]] T* end()
     {
         return data + (size / sizeof(T));
     }
 
-    const T* begin() const
+    [[nodiscard]] const T* begin() const
     {
         return data;
     }
 
-    const T* end() const
+    [[nodiscard]] const T* end() const
     {
         return data + (size / sizeof(T));
     }
@@ -122,6 +104,7 @@ struct Array
     u32 capacity = 0;
 };
 
+// NOTE: We could use a std::span now we are on C++20 but i need to be able to manipulate the size in place for my purposes.
 
 template<typename T>
 struct Span
@@ -141,12 +124,12 @@ struct Span
         return data + size;
     }
 
-    const T* begin() const
+    [[nodiscard]] const T* begin() const
     {
         return data;
     }
 
-    const T* end() const
+    [[nodiscard]] const T* end() const
     {
         return data + size;
     }
@@ -193,15 +176,24 @@ Span<T> make_span(const Span<T>& other, u32 start, u32 len)
 
 
 
+template<typename T, size_t SIZE>
+Span<T> make_span(std::array<T,SIZE>& array, u32 start = 0)
+{
+    Span<T> span;
+    span.data = &array[start];
+    span.size = static_cast<u32>(array.size());
+
+    return span;
+}
+
+
+
 template<typename T>
 struct ConstSpan
 {
-    ConstSpan() 
-    {
+    ConstSpan() = default;
 
-    }
-
-    ConstSpan(const Span<T>& span)
+    explicit ConstSpan(const Span<T>& span)
     {
         this->data = span.data;
         this->size = span.size;
@@ -212,22 +204,22 @@ struct ConstSpan
         return this->data[i];
     }
 
-    T* begin() 
+    [[nodiscard]] const T* begin() 
     {
         return data;
     }
 
-    T* end()
+    [[nodiscard]] const T* end()
     {
         return data + size;
     }
 
-    const T* begin() const
+    [[nodiscard]] const T* begin() const
     {
         return data;
     }
 
-    const T* end() const
+    [[nodiscard]] const T* end() const
     {
         return data + size;
     }
@@ -282,93 +274,24 @@ ConstSpan<T> make_const_span(const Span<T>& other, u32 start, u32 len)
     return span;
 }
 
-struct BitSet;
 
-struct BitSetIterator
+template<typename T, size_t SIZE>
+ConstSpan<T> make_const_span(const std::array<T,SIZE>& array, u32 start = 0)
 {
-    void skip_empty_bits(BitSetIterator& iter);
+    ConstSpan<T> span;
+    span.data = &array.data[start];
+    span.size = static_cast<u32>(array.size());
 
-    BitSetIterator(const BitSet& bit_set) : bit_set(bit_set)
-    {
-        skip_empty_bits(*this);
-    }
+    return span;
+}
 
-    const BitSet& bit_set;
-    u32 scanned_bits = 0;
 
-    bool operator==(const BitSetIterator& it) const 
-    {
-        return this->scanned_bits == it.scanned_bits;
-    }
-
-    BitSetIterator& operator++()
-    {
-        skip_empty_bits(*this);
-        return *this;
-    }
-
-    // The slot is always the one we have just scanned.
-    u32 operator*()
-    {
-        return this->scanned_bits - 1;
-    }
-
-    u32 operator*() const
-    {
-        return this->scanned_bits - 1;
-    }
-};
-
-BitSetIterator end_iter(const BitSet& bit_set);
-
-struct BitSet
+template<typename T>
+void copy_const_span(Span<T>& span, const ConstSpan<T>& other)
 {
-    BitSetIterator begin()
-    {
-        return BitSetIterator(*this);
-    }
-
-    BitSetIterator end()
-    {
-        return end_iter(*this);
-    }
-
-    const BitSetIterator begin() const
-    {
-        return BitSetIterator(*this);
-    }
-
-    const BitSetIterator end() const
-    {
-        return end_iter(*this);
-    }
-
-    u64 count = 0;
-    u64 capacity = 0;
-    u64 bits = 0;
-    Array<u64> set;
-};
-
-const u32 BITS_PER_ENTRY = sizeof(u64) * 8;
-
-BitSet make_bit_set(u32 bits);
-void destroy_bit_set(BitSet& bit_set);
-void clear_bit_set(BitSet& bit_set);
-void grow_bit_set(BitSet& bit_set, u32 bits);
-
-bool test_bit_set(const BitSet& set,u32 bit);
-bool test_bit_set_intersection(const BitSet& v1, const BitSet& v2);
-
-bool set_bit_set(BitSet& set, u32 bit);
-bool set_bit_set_grow(BitSet& bit_set, u32 bit);
-bool deset_bit_set(BitSet& bit_set, u32 bit);
-
-s32 bit_set_last(const BitSet& bit_set);
-s32 bit_set_first(const BitSet& bit_set);
-
-// NOTE: These must be the same size
-bool bit_set_union(BitSet& v1, const BitSet& v2);
-bool bit_set_difference(BitSet& v1, const BitSet& v2, const BitSet& v3);
+    memcpy(span.data,other.data,other.size * sizeof(T));
+    span.size = other.size;
+}
 
 enum class option
 {
@@ -378,23 +301,24 @@ enum class option
 template<typename T>
 struct [[nodiscard]] Option
 {
+    // NOLINTNEXTLINE(cppcoreguidelines-explicit-constructor)
     Option(const T& value) {
         this->data = value;
         this->res = dtr_res::ok;
     }
 
-    Option(option value) {
-        UNUSED(value);
+    // NOLINTNEXTLINE(cppcoreguidelines-explicit-constructor)
+    Option([[maybe_unused]] option value) {
         this->data = {};
         this->res = dtr_res::err;
     }
 
-    T& value() {
+    [[nodiscard]] T& value() {
         assert(this->res == dtr_res::ok);
         return this->data;
     }
 
-    const T& value() const {
+    [[nodiscard]] const T& value() const {
         assert(this->res == dtr_res::ok);
         return this->data;
     }
@@ -449,30 +373,29 @@ template<typename T, typename E>
 struct [[nodiscard]] Result
 {
     // Can't nest Options<Result> without this
-    Result()
-    {
+    Result() = default;
 
-    } 
-
+    // NOLINTNEXTLINE(cppcoreguidelines-explicit-constructor)
     Result(const E& error) 
     {
         this->kind = dtr_res::err;
         this->err = error;
     }
 
+    // NOLINTNEXTLINE(cppcoreguidelines-explicit-constructor)
     Result(const T& value) 
     {
         this->kind = dtr_res::ok;
         this->data = value;
     }
 
-    const E& error() const
+    [[nodiscard]] const E& error() const
     {
         assert(this->kind == dtr_res::err);
         return this->err;
     }
 
-    const T& value() const 
+    [[nodiscard]] const T& value() const 
     {
         assert(this->kind == dtr_res::ok);
         return this->data;
@@ -532,6 +455,96 @@ Result<T,E> error_or(const Option<E>& option, T& value)
     return *option;
 }
 
+
+struct BitSet;
+
+struct BitSetIterator
+{
+    void skip_empty_bits(BitSetIterator& iter);
+
+    explicit BitSetIterator(const BitSet& bit_set) : bit_set(bit_set)
+    {
+        skip_empty_bits(*this);
+    }
+
+    const BitSet& bit_set;
+    u32 scanned_bits = 0;
+
+    bool operator==(const BitSetIterator& it) const 
+    {
+        return this->scanned_bits == it.scanned_bits;
+    }
+
+    BitSetIterator& operator++()
+    {
+        skip_empty_bits(*this);
+        return *this;
+    }
+
+    // The slot is always the one we have just scanned.
+    u32 operator*()
+    {
+        return this->scanned_bits - 1;
+    }
+
+    u32 operator*() const
+    {
+        return this->scanned_bits - 1;
+    }
+};
+
+BitSetIterator end_iter(const BitSet& bit_set);
+
+struct BitSet
+{
+    [[nodiscard]] BitSetIterator begin()
+    {
+        return BitSetIterator(*this);
+    }
+
+    [[nodiscard]] BitSetIterator end()
+    {
+        return end_iter(*this);
+    }
+
+    [[nodiscard]] const BitSetIterator begin() const
+    {
+        return BitSetIterator(*this);
+    }
+
+    [[nodiscard]] const BitSetIterator end() const
+    {
+        return end_iter(*this);
+    }
+
+    u64 count = 0;
+    u64 capacity = 0;
+    u64 bits = 0;
+    Array<u64> set;
+};
+
+const u32 BITS_PER_ENTRY = sizeof(u64) * 8;
+
+BitSet make_bit_set(u32 bits);
+void destroy_bit_set(BitSet& bit_set);
+void clear_bit_set(BitSet& bit_set);
+void grow_bit_set(BitSet& bit_set, u32 bits);
+
+bool test_bit_set(const BitSet& set,u32 bit);
+bool test_bit_set_intersection(const BitSet& v1, const BitSet& v2);
+
+bool set_bit_set(BitSet& set, u32 bit);
+bool set_bit_set_grow(BitSet& bit_set, u32 bit);
+bool deset_bit_set(BitSet& bit_set, u32 bit);
+
+Option<u32> bit_set_last(const BitSet& bit_set);
+Option<u32> bit_set_first(const BitSet& bit_set);
+
+// NOTE: These must be the same size
+bool bit_set_union(BitSet& v1, const BitSet& v2);
+bool bit_set_difference(BitSet& v1, const BitSet& v2, const BitSet& v3);
+
+
 // dynamic string
 using StringBuffer = Array<char>;
 
@@ -549,7 +562,8 @@ struct String
 {
     String() = default;
 
-    constexpr String(const char* str) : buf(str), size(0)
+    // NOLINTNEXTLINE(cppcoreguidelines-explicit-constructor)
+    constexpr String(const char* str) : buf(str)
     {
         buf = str;
 
@@ -574,17 +588,17 @@ struct String
         return !string_equal(*this,other);
     }
 
-    operator bool() const
+    explicit operator bool() const
     {
         return this->size != 0;
     }
 
 
-    const char* buf;
+    const char* buf = nullptr;
 
     // NOTE: there is a extra null term on the buf
     // after the size of C string compat
-    u32 size;
+    u32 size = 0;
 };
 
     
@@ -598,7 +612,7 @@ bool string_equal(const String& str1, const String& str2);
 String string_offset(const String& str, u32 offset);
 String string_slice(const String& str, u32 offset, u32 len);
 
-s32 string_find(const String& str, const String& search);
+Option<u32> string_find(const String& str, const String& search);
 bool string_contains(const String& str, const String& search);
 
 void push_char(ArenaAllocator& allocator, StringBuffer &buffer, char v);
@@ -621,10 +635,10 @@ String cat_string(ArenaAllocator& allocator, const String &v1, const String& v2)
 bool contains_ext(const String& str);
 String extract_path(const String& filename);
 
-Pair<StringBuffer,b32> read_str_buf(const String &filename);
+std::pair<StringBuffer,b32> read_str_buf(const String &filename);
 
 template<typename T>
-struct BucketIterator
+struct [[nodiscard]] BucketIterator
 {
     void skip_empty_buckets()
     {
@@ -634,7 +648,7 @@ struct BucketIterator
         }
     }
 
-    BucketIterator(Array<Array<T>> buckets)
+    explicit BucketIterator(Array<Array<T>> buckets)
     {
         this->buckets = buckets;
         skip_empty_buckets();
@@ -780,13 +794,13 @@ struct Arena
 };
 
 
-static constexpr u32 ARENA_ALLOC_SIZE = 32;
 
 // for now just have a single pool
 // and dont deal with it getting exhausted
 struct ArenaAllocator
 {
-    Arena arena[ARENA_ALLOC_SIZE];
+    // NOLINTNEXTLINE
+    std::array<Arena,32> arena;
     u32 size = 0;
 };
 
