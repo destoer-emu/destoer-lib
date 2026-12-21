@@ -294,14 +294,6 @@ ConstSpan<T> make_const_span(const std::array<T,SIZE>& array, u32 start = 0)
     return span;
 }
 
-
-template<typename T>
-void copy_const_span(Span<T>& span, const ConstSpan<T>& other)
-{
-    memcpy(span.data,other.data,other.size * sizeof(T));
-    span.size = other.size;
-}
-
 enum class option
 {
     none,
