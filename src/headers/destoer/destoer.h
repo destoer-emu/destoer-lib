@@ -17,6 +17,7 @@
 #include <stdarg.h>
 #include <limits.h>
 
+#define UNUSED(X) ((void)X)
 
 namespace destoer
 {
