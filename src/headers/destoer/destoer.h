@@ -17,6 +17,9 @@
 #include <stdarg.h>
 #include <limits.h>
 
+
+// TODO: Deprecate this fully for [[maybe_unused]]
+// NOLINTNEXTLINE
 #define UNUSED(X) ((void)X)
 
 namespace destoer
