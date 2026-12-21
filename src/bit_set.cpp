@@ -131,14 +131,14 @@ void BitSetIterator::skip_empty_bits(BitSetIterator& iter)
     }
 }
 
-s32 bit_set_last(const BitSet& bit_set)
+Option<u32> bit_set_last(const BitSet& bit_set)
 {
     if(bit_set.count == 0)
     {
-        return -1;
+        return option::none;
     }
 
-    for(s32 i = count(bit_set.set) - 1; i >= 0; i--)
+    for(s32 i = count_s32(bit_set.set) - 1; i >= 0; i--)
     {
         const auto bit = fls(bit_set.set[i]);
         if(bit != FLS_EMPTY)
@@ -147,14 +147,14 @@ s32 bit_set_last(const BitSet& bit_set)
         }
     }
 
-    return -1;
+    return option::none;
 }
 
-s32 bit_set_first(const BitSet& bit_set)
+Option<u32> bit_set_first(const BitSet& bit_set)
 {
     if(bit_set.count == 0)
     {
-        return -1;
+        return option::none;
     }
 
     for(u32 i = 0; i < count(bit_set.set); i++)
@@ -165,8 +165,7 @@ s32 bit_set_first(const BitSet& bit_set)
             return (i * BITS_PER_ENTRY) + bit;
         }
     }
-
-    return -1;
+    return option::none;
 }
 
 

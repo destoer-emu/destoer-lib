@@ -112,13 +112,15 @@ inline u32 fls(u64 v)
         return FLS_EMPTY;
     }
 
-    return 63 - __builtin_clzl(v);
+    const u32 LAST_BIT = 63;
+
+    return LAST_BIT - __builtin_clzl(v);
 #else
-    for(u32 i = 63; i >= 0; i--)
+    for(s32 i = LAST_BIT; i >= 0; i--)
     {
         if(is_set(v,i))
         {
-            return 63 - i;
+            return LAST_BIT - i;
         }
     }
 
@@ -131,7 +133,7 @@ inline u32 fls(u64 v)
 template<typename T>
 inline T bswap(T x)
 {
-	unsigned char *buf = reinterpret_cast<unsigned char *>(&x);
+	auto *buf = reinterpret_cast<unsigned char *>(&x);
 	for(size_t i = 0; i < sizeof(x) / 2; i++)
 	{
 		std::swap(buf[i],buf[sizeof(x)-i-1]);
@@ -142,6 +144,7 @@ inline T bswap(T x)
 
 // std::rotr and std::rotl in c++20 probs should be used
 // for now https://stackoverflow.com/questions/776508/best-practices-for-circular-shift-rotate-operations-in-c
+
 
 inline u32 rotl(u32 n,u32 c)
 {
@@ -163,7 +166,7 @@ inline u32 rotr(u32 n, u32 c)
 template <typename T,typename U, typename X>
 inline b32 did_overflow(T v1, U v2, X ans)
 {
-    return  is_set((v1 ^ ans) & (v2 ^ ans),(sizeof(T)*8)-1); 
+    return  is_set((v1 ^ ans) & (v2 ^ ans),(sizeof(T)*CHAR_BIT)-1); 
 }
 
 
@@ -175,7 +178,7 @@ thanks yaed for suggesting use of compiler builtins
 template<typename T>
 inline b32 sadd_overflow(T v1, T v2)
 {
-    using signed_type_in = typename std::make_signed<T>::type;
+    using signed_type_in = typename std::make_signed_t<T>;
     auto sv1 = static_cast<signed_type_in>(v1);
     auto sv2 = static_cast<signed_type_in>(v2);
 
@@ -191,7 +194,7 @@ inline b32 sadd_overflow(T v1, T v2)
 template<typename T>
 inline b32 uadd_overflow(T v1, T v2)
 {
-    using unsigned_type_in = typename std::make_unsigned<T>::type;
+    using unsigned_type_in = typename std::make_unsigned_t<T>;
     auto uv1 = static_cast<unsigned_type_in>(v1);
     auto uv2 = static_cast<unsigned_type_in>(v2);
     
@@ -207,7 +210,7 @@ inline b32 uadd_overflow(T v1, T v2)
 template<typename T>
 inline b32 ssub_overflow(T v1,T v2)
 {
-    using signed_type_in = typename std::make_signed<T>::type;
+    using signed_type_in = typename std::make_signed_t<T>;
     auto sv1 = static_cast<signed_type_in>(v1);
     auto sv2 = static_cast<signed_type_in>(v2);
 
@@ -225,7 +228,7 @@ inline b32 ssub_overflow(T v1,T v2)
 template<typename T>
 inline b32 usub_overflow(T v1,T v2)
 {
-    using unsigned_type_in = typename std::make_unsigned<T>::type;
+    using unsigned_type_in = typename std::make_unsigned_t<T>;
     auto uv1 = static_cast<unsigned_type_in>(v1);
     auto uv2 = static_cast<unsigned_type_in>(v2);
 #ifdef _MSC_VER
@@ -265,10 +268,10 @@ inline access_type handle_read(const void *buf)
 template<typename OUT,typename IN>
 inline OUT sign_extend_type(IN x)
 {
-    using signed_type_in = typename std::make_signed<IN>::type;
+    using signed_type_in = typename std::make_signed_t<IN>;
     const auto v = static_cast<signed_type_in>(x);
 
-    using signed_type_out = typename std::make_signed<OUT>::type;
+    using signed_type_out = typename std::make_signed_t<OUT>;
     return static_cast<OUT>(static_cast<signed_type_out>(v));
 }
 
@@ -293,3 +296,23 @@ inline constexpr u64 bit_ceil(u64 v)
 
     return ans;
 }
+
+static constexpr u8 U8_MAX = 0xff;
+static constexpr u32 U8_RANGE = U8_MAX + 1;
+static constexpr u16 U16_MAX = 0xff'ff;
+static constexpr u32 U32_MAX = 0xffff'ffff;
+static constexpr u64 U64_MAX = 0xffff'ffff'ffff'ffff;
+
+static constexpr s8 S8_MIN = -(U8_MAX / 2);
+static constexpr s8 S8_MAX = -S8_MIN;
+
+static constexpr s16 S16_MIN = -(U16_MAX / 2);
+static constexpr s16 S16_MAX = -S16_MIN;
+
+static constexpr s32 S32_MIN = static_cast<s32>(-(U32_MAX / 2));
+static constexpr s32 S32_MAX = -S32_MIN;
+
+static constexpr s64 S64_MIN = static_cast<s64>(-(U64_MAX / 2));
+static constexpr s64 S64_MAX = -S64_MIN;
+
+static constexpr u32 BYTES_IN_KB = 1024;
