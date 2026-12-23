@@ -844,6 +844,12 @@ std::string get_save_file_name(const std::string &filename);
 void unimplemented(const char *fmt, ...);
 
 [[noreturn]]
+inline void unreachable()
+{
+    exit(1);
+}
+
+[[noreturn]]
 void crash_and_burn(const char *fmt, ...);
 void log(b32 cond,const char *fmt, ...);
 

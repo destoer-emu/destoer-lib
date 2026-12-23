@@ -132,9 +132,7 @@ std::string get_save_file_name(const std::string &filename)
 	return remove_ext(filename) + ".sav";
 }
 
-#ifndef _MSC_VER
-__attribute__((noreturn))
-#endif
+[[noreturn]]
 void unimplemented(const char *fmt, ...)
 {
     printf("unimplemented: ");
@@ -146,9 +144,7 @@ void unimplemented(const char *fmt, ...)
     exit(1);
 }
 
-#ifndef _MSC_VER
-__attribute__((noreturn))
-#endif
+[[noreturn]]
 void crash_and_burn(const char *fmt, ...)
 {
     printf("panic: ");
